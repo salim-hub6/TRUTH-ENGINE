@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=69,<90"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "truth-engine"
+version = "0.2.0"
+description = "Offline-first, evidence-led verification framework MVP"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.7,<3.0"]
+
+[project.optional-dependencies]
+test = ["pytest>=8.0,<10.0", "pytest-cov>=5.0,<7.0"]
+
+[project.scripts]
+truth-engine = "truth_engine.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+addopts = "-q"
+testpaths = ["tests"]
+pythonpath = ["src"]
