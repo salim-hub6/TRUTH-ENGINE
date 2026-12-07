@@ -45,10 +45,30 @@ jobs:
       - name: Run tests and coverage
         run: python -m pytest --cov=truth_engine --cov-report=term-missing --cov-report=xml
 
+      - name: Verify runtime import and matrix header
+        run: |
+          python - <<'PYCODE'
+          import csv
+          from pathlib import Path
+          import truth_engine
+          from truth_engine.validators import MATRIX_REQUIRED_COLUMNS
+
+          matrix = Path("evaluation/matrices/pilot_matrix.csv")
+          with matrix.open("r", encoding="utf-8-sig", newline="") as handle:
+              headers = set(csv.DictReader(handle).fieldnames or [])
+          print(f"truth_engine={truth_engine.__file__}")
+          print(f"matrix={matrix.resolve()}")
+          print(f"required_columns={sorted(MATRIX_REQUIRED_COLUMNS)}")
+          print(f"actual_columns={sorted(headers)}")
+          missing = MATRIX_REQUIRED_COLUMNS - headers
+          if missing:
+              raise SystemExit(f"Matrix header is missing required columns: {sorted(missing)}")
+          PYCODE
+
       - name: Validate public pilot inventory
         run: |
-          truth-engine validate --kind evaluation-case --input evaluation/cases/pilot/pilot_cases.jsonl
-          truth-engine matrix validate \
+          python -m truth_engine validate --kind evaluation-case --input evaluation/cases/pilot/pilot_cases.jsonl
+          python -m truth_engine matrix validate \
             --input evaluation/matrices/pilot_matrix.csv \
             --expected-cases-file evaluation/cases/pilot/pilot_cases.jsonl \
             --expected-condition BASE_MODEL \
@@ -58,10 +78,10 @@ jobs:
 
       - name: Verify offline summary and schema export
         run: |
-          truth-engine evaluate summarize \
+          python -m truth_engine evaluate summarize \
             --input evaluation/results/pilot_results_template.csv \
             --output "$RUNNER_TEMP/pilot-summary.csv"
-          truth-engine schemas export --output-dir "$RUNNER_TEMP/schemas"
+          python -m truth_engine schemas export --output-dir "$RUNNER_TEMP/schemas"
 
       - name: Build wheel and verify isolated install
         run: |
