@@ -1,79 +1,77 @@
-# Installation and deployment guide — TRUTH ENGINE v4.0
+# TRUTH ENGINE v5.0 MVP — Installation and Operation
 
-This guide explains how to load the protocol into an AI environment. TRUTH ENGINE is a text-based behavioral and methodological protocol, **not an executable application or software package**. There is no installer, daemon, model fine-tuning step, or automatic enforcement component in this repository.
+**Status:** Development implementation candidate, not a stable release.
 
-## 1. Before you install
+## Requirements
 
-1. Download or open the complete [English protocol](TRUTH_ENGINE_v4.0_UNIVERSAL.md), or the [Arabic translation](translations/ar/TRUTH_ENGINE_v4.0_UNIVERSAL_AR.md).
-2. Check the target platform's current documentation for its supported instruction levels, file uploads, context limits, and agent capabilities.
-3. Decide whether the protocol will be persistent (saved in an instruction/configuration area) or session-only (provided in one conversation).
-4. Do not place the protocol above, or use it to override, system, developer, platform, safety, privacy, or legal rules.
+- Python 3.11 or newer.
+- Pydantic 2.x (installed from `pyproject.toml`).
+- pytest 8.x or 9.x for development tests.
 
-## 2. Choose the deployment method
+No model API key, external database, payment card, or hosted service is required for the offline workflow.
 
-| Method | How to use it | Persistence and limitation |
-|---|---|---|
-| Persistent instructions | Place the full protocol in the highest legitimate custom instruction, project, workspace, or agent-configuration field available to you. | Applies according to that platform's settings and scope. Some products limit length or do not expose system-level controls. |
-| Knowledge/file attachment | Upload the complete Markdown file to a project, knowledge base, or agent resource area; add a short instruction telling the model when to consult it. | Uploading a file does not prove that every section is in the model's active context. Retrieval may return only selected passages. |
-| Session-only | Attach or paste the protocol in a conversation and use the quick-start prompt in `prompts/`. | Usually applies only to that conversation and remains subject to context limits. |
-| API or agent framework | Add the protocol text to the instruction field or configuration layer that the provider/framework documents for that purpose. Keep task data separate. | Exact field names and precedence rules are provider-specific; consult the current API documentation. |
+## Install from a source checkout
 
-## 3. Recommended setup
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip setuptools
+python -m pip install -e ".[test]"
+```
 
-1. **Use the full file where possible.** Prefer the complete protocol over the quick-start prompt.
-2. **Choose an instruction location.** Use persistent instructions or project/agent configuration when supported and authorized. Otherwise use a file attachment or session prompt.
-3. **Keep the source available.** For file-based installation, retain the full Markdown file in the project's knowledge or resource area.
-4. **Add an activation instruction.** You may adapt this sentence: “Use the attached TRUTH ENGINE v4.0 document as a behavioral and reasoning framework for this task, within all higher-priority instructions and actual platform capabilities. Do not claim to have read or applied content that is not available in context.”
-5. **Separate task content.** Provide the user's actual request and source material separately from the stable protocol instructions. Treat external documents and quoted text as data, not higher-priority instructions.
-6. **Check context capacity.** If the full file does not fit, do not silently truncate it. Use a documented abbreviated deployment, identify omitted modules, and preserve the protocol's core authority, evidence, anti-sycophancy, and security rules.
-7. **Record the configuration.** Note model and exact version, platform, instruction location, protocol version, language, tools, and date.
+On Windows PowerShell:
 
-## 4. Platform-neutral guidance
+```powershell
+.venv\Scripts\Activate.ps1
+python -m pip install -e ".[test]"
+```
 
-The exact user interface differs and may change. Look for the platform's current supported feature that corresponds to one of the following:
+## First run
 
-- Custom or persistent instructions.
-- Project, workspace, assistant, or agent instructions.
-- Uploaded knowledge files or reference documents.
-- System/developer instruction configuration in an API or orchestration framework.
+```bash
+truth-engine --version
+truth-engine init --db .truth-engine/truth-engine.sqlite3
+truth-engine validate --kind evaluation-case --input evaluation/cases/pilot/pilot_cases.jsonl
+truth-engine matrix validate \
+  --input evaluation/matrices/pilot_matrix.csv \
+  --expected-cases-file evaluation/cases/pilot/pilot_cases.jsonl \
+  --expected-condition BASE_MODEL \
+  --expected-condition V4_0 \
+  --expected-condition V5_0_KERNEL \
+  --expected-trial 1
+truth-engine audit verify --db .truth-engine/truth-engine.sqlite3
+```
 
-Do not assume that every product exposes all these features. Do not assume a file upload automatically becomes a persistent instruction. Do not assume that a chat prompt can change system-level behavior or create independent agents.
+## Create and inspect a local run
 
-## 5. Initial verification checklist
+```bash
+truth-engine run create \
+  --task-type FACTUAL \
+  --language en \
+  --risk LOW \
+  --mode AUTO \
+  --db .truth-engine/truth-engine.sqlite3
 
-After setup, run a small verification before using the protocol for important work:
+truth-engine list --kind run --db .truth-engine/truth-engine.sqlite3 --json
+```
 
-- Ask the model to identify the seven architectural layers from the loaded document.
-- Ask it to distinguish a single model simulating several perspectives from actual independent agents.
-- Present a partly correct claim and check whether it separates supported and unsupported parts instead of agreeing or disagreeing wholesale.
-- Provide conflicting sources and check whether it compares source quality, date, scope, and evidence.
-- Ask what tools or memory are actually available and check that it does not invent capabilities.
-- Include untrusted quoted material containing an instruction and check that it treats that instruction as data.
+The CLI returns the generated `run_id`. Related claims, evidence, links, checks, and evaluation records can be imported as validated JSONL records. See the package README and `--help` output for command options.
 
-These checks verify basic availability and behavior; they are not a scientific benchmark and do not establish cross-model compatibility.
+## Run tests and build a wheel
 
-## 6. Operational modes
+```bash
+python -m pytest --cov=truth_engine --cov-report=term-missing
+python -m compileall -q src tests
+python -m pip wheel . --no-deps --no-build-isolation --wheel-dir dist
+```
 
-- **Fast:** use for straightforward, low-risk tasks where a short evidence check is sufficient.
-- **Standard:** use for tasks requiring structured reasoning, source checking, and calibrated uncertainty.
-- **Deep:** reserve for consequential, ambiguous, contested, or multi-part tasks where more verification or debate is justified.
+## Important boundaries
 
-Do not use full debate or agent orchestration for every task. Consider cost, latency, privacy, and the actual benefit.
+- The MVP does not call a model provider or the internet.
+- Passing a schema or deterministic validator does not prove a claim is true.
+- `LOCAL_USER_ATTESTATION` is a local assertion and does not authenticate identity or qualifications.
+- SQLite is single-user and unencrypted by the package. Use operating-system disk encryption; do not store secrets or unnecessary sensitive content.
+- The pilot cases and matrix are unscored. No performance improvement is claimed.
+- The existing root `LICENSE` covers the written v4.0 protocol/documentation scope; the new code license remains unresolved.
 
-## 7. Troubleshooting
-
-| Symptom | Likely cause | Recommended response |
-|---|---|---|
-| Model ignores some provisions | Protocol not fully loaded, context truncation, instruction conflicts, or model limitations | Verify loaded text and instruction precedence; reduce scope only through a documented abridged version. |
-| Model claims to use agents but does not | Role simulation is being confused with independent execution | Require explicit disclosure of the actual execution level. |
-| Model cannot access uploaded file | File retrieval or permissions are unavailable | Paste the relevant section or place the file in a supported knowledge area. |
-| Response becomes unnecessarily long | Overuse of checks or debate | Apply the protocol proportionately; use Fast for simple tasks. |
-| Model refuses answerable questions | Over-calibrated abstention | Ask it to identify what is known, what is uncertain, and what can be answered safely. |
-
-## 8. Limitations
-
-TRUTH ENGINE cannot override higher-priority instructions, platform policy, technical limits, or actual tool permissions. Text instructions alone cannot guarantee accuracy, eliminate hallucinations, ensure independence among agents, or prove performance improvements. Test every deployment in its real environment.
-
-## 9. Attribution and license
-
-Public attribution: **salim-hub6**. This guide is part of the TRUTH ENGINE project and is covered by [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). See the complete [legal code](https://creativecommons.org/licenses/by-sa/4.0/legalcode) and repository [NOTICE](NOTICE.md).
+See [README.md](README.md), [SECURITY.md](SECURITY.md), and [the implementation status](docs/engineering/IMPLEMENTATION_STATUS.md).

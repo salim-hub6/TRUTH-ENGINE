@@ -1,0 +1,70 @@
+name: TRUTH ENGINE v5.0 MVP CI
+
+on:
+  push:
+    branches:
+      - development/v5.0-mvp-english-only
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: truth-engine-v5-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip setuptools
+          python -m pip install -e ".[test]"
+
+      - name: Compile source and tests
+        run: python -m compileall -q src tests
+
+      - name: Run tests and coverage
+        run: python -m pytest --cov=truth_engine --cov-report=term-missing --cov-report=xml
+
+      - name: Validate public pilot inventory
+        run: |
+          truth-engine validate --kind evaluation-case --input evaluation/cases/pilot/pilot_cases.jsonl
+          truth-engine matrix validate \
+            --input evaluation/matrices/pilot_matrix.csv \
+            --expected-cases-file evaluation/cases/pilot/pilot_cases.jsonl \
+            --expected-condition BASE_MODEL \
+            --expected-condition V4_0 \
+            --expected-condition V5_0_KERNEL \
+            --expected-trial 1
+
+      - name: Verify offline summary and schema export
+        run: |
+          truth-engine evaluate summarize \
+            --input evaluation/results/pilot_results_template.csv \
+            --output "$RUNNER_TEMP/pilot-summary.csv"
+          truth-engine schemas export --output-dir "$RUNNER_TEMP/schemas"
+
+      - name: Build wheel and verify isolated install
+        run: |
+          python -m pip wheel . --no-deps --no-build-isolation --wheel-dir "$RUNNER_TEMP/wheels"
+          python -m pip install --no-deps --target "$RUNNER_TEMP/wheel-site" "$RUNNER_TEMP"/wheels/*.whl
+          PYTHONPATH="$RUNNER_TEMP/wheel-site" python -m truth_engine --version
