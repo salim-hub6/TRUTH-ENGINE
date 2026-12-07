@@ -51,8 +51,6 @@ A protocol version identifies a documented release; it does not imply independen
 
 ## [4.0.0] — 2026-11-13
 
-## [4.0.0] — 2026-11-13
-
 ### First public edition and repository publication package
 
 - Published the provider-neutral, capability-aware TRUTH ENGINE v4.0 protocol in English, with a parallel Arabic translation.
